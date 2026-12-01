@@ -57,6 +57,10 @@ struct Def {
 Allocator* ALLOC;
 def_t DEF_ROOT = {0};
 
+char help[] = {
+	#embed "../docs/repl-help.txt"
+};
+
 static void def_add(def_t* defs, const char* name, int name_len, Lambda* val) {
 	_Bool next = 0;
 
@@ -217,10 +221,12 @@ static void parse_log(int code) {
 	}
 }
 
-void process(file_t* file, char* prompt, int prompt_len, void (*over)(void)) {
+void process(file_t* file, char* prompt, int prompt_len, void (*ret)(void)) {
+	#define over() do { ret(); return; } while(0)
 	while (1) {
 		if (prompt_len != 0) write(1, prompt, prompt_len);
 
+		if (peek(file) == '\0' || peek(file) == -1) over();
 		if (peek(file) == '\n') { pop(file); continue; }
 		if (peek(file) == ':') {
 			pop(file); // ':'
@@ -228,21 +234,21 @@ void process(file_t* file, char* prompt, int prompt_len, void (*over)(void)) {
 			int cmd_len = 0;
 			while (cmd_len < 5 && !isspace(peek(file)) && peek(file) != '\n' && peek(file) != '\0') cmd[cmd_len++] = pop(file);
 			skip_space(file);
+			if (peek(file) == -1) over();
 			_Bool args = peek(file) != '\n';
 
 			char arg[32];
 			int arg_len = 0;
-			if (args) while (arg_len < 32 && !isspace(peek(file)) && peek(file) != '\n' && peek(file) != '\0') arg[arg_len++] = pop(file);
+			if (args) while (arg_len < 32 && !isspace(peek(file)) && peek(file) != '\n' && peek(file) != '\0' && peek(file) != -1) arg[arg_len++] = pop(file);
+			if (peek(file) == -1) over();
 
 			if (cmd_len == 4) {
 				if (streq(cmd, "defn", 4)) {
 					if (!args) goto expect_args;
 					struct ParseResult p = parse_expr(file, &DEF_ROOT);
 					if (p.type == ERR) parse_log(p.val.err);
-					else if (p.type == EOF) {
-						over();
-						return;
-					} else {
+					else if (p.type == EOF) over();
+					else {
 						Lambda* expr = p.val.ok;
 						def_add(&DEF_ROOT, arg, arg_len, expr);
 					}
@@ -280,6 +286,8 @@ void process(file_t* file, char* prompt, int prompt_len, void (*over)(void)) {
 							drop(l);
 						}
 					} else print_defs(&DEF_ROOT);
+				} else if (streq(cmd, "help", 4)) {
+					write(1, help, sizeof help);
 				} else goto unrecognized;
 			} else if (cmd_len == 5) {
 				if (streq(cmd, "undef", 5)) {
@@ -300,7 +308,7 @@ void process(file_t* file, char* prompt, int prompt_len, void (*over)(void)) {
 			pop(file); continue;
 		} else {
 			struct ParseResult p = parse_expr(file, &DEF_ROOT);
-			if (p.type == EOF) { over(); return; }
+			if (p.type == EOF) over();
 			if (peek(file) != '\n') {
 				if (p.type == OK) {
 					drop(p.val.ok);

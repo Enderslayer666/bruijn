@@ -1,0 +1,11 @@
+<expr>                 :  evaluates and prints an expression.
+
+:defn <name> <expr>    :  defines symbol <name> equal to <expr>. does not evaluate.
+:undef <name>          :  removes definition of symbol <name>
+:grab <path>           :  imports definitions from file at <path>.
+
+:list                  :  lists all current defined symbols.
+:list <name>           :  lists the defined symbol <name>.
+:clear                 :  clears the screen
+
+:help                  :  prints this message.
