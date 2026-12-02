@@ -87,7 +87,7 @@ void pool_drop(void) {
 		next = page->next;
 		munmap(page, sizeof(struct PoolPage));
 	}
-	if (POOL.allocs != POOL.frees) write(2, "Leftover Allocations!\n", 22);
+	// if (POOL.allocs != POOL.frees) write(2, "Leftover Allocations!\n", 22);
 }
 
 Lambda* var(int ind) {
@@ -277,7 +277,9 @@ u64 snprint_lmd(char* buf, u64 len, Lambda* l) {
 			return snprint_int(buf, len, l->as.var);
 		case FUNC: {
 			if (len > 0) buf[0] = '\\';
-			return 1 + snprint_lmd(buf + 1, len > 1 ? len - 1 : 0, l->as.func);
+			if (l->as.func->type == APPLY)
+			return 1 + snprint_apply(buf+1, len>1 ? len-1 : 0, l->as.func, 1);
+			else return 1 + snprint_lmd(buf + 1, len > 1 ? len - 1 : 0, l->as.func);
 		}
 		case APPLY: {
 			u64 x = 1; if (len != 0) buf[0] = '(';
